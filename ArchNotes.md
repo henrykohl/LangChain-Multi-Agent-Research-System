@@ -113,4 +113,4 @@ Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more informati
       tag.decompose()
   ```
     - 將找到的每一個標籤連同它裡面的所有子元素與文字內容，從 soup 樹狀結構中完全銷毀並釋放記憶體。
-    - 經此步奏後，soup 裡就只剩下純粹的文章段落（如 <p>、<h1>~<h6>、<ul> 等），適合接著用 soup.get_text() 轉成乾淨的純文字。
+    - 經此步奏後，soup 裡就只剩下純粹的文章段落（如 `<p>`、`<h1>`~`<h6>`、`<ul>` 等），適合接著用 `soup.get_text()` 轉成乾淨的純文字。
