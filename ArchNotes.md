@@ -17,7 +17,7 @@ Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more informati
 
 --- 
 
-# 解釋 `src/tools/tools.py` 中 "web_search"
+# 解析 `src/tools/tools.py` 中 "web_search"
 
 1. `@tool` 裝飾器
   - 將一般 Python 函式轉換為 LangChain 的 StructuredTool / BaseTool 物件。
@@ -48,7 +48,7 @@ Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more informati
     - 工具名稱對應：第一輪架構說明提到 web_search_tool，這裡函式命名為 web_search（@tool 預設會以函式名稱作為 tool name），後續在 Search Agent 綁定工具或寫 Prompt 時記得保持名稱一致。
     - Snippet 截斷位置：[:300] 是單純字元截斷，若剛好切在中文或英文單字中間不影響 LLM 理解，但若希望保留較完整的脈絡，可視需求調整長度或改用 `tavily.search(..., search_depth="basic" | "advanced")`。
 
-# 解釋 `src/tools/tools.py` 中 "scrape_url"
+# 解析 `src/tools/tools.py` 中 "scrape_url"
 
 1. 工具宣告與請求標頭（headers）
     - @tool 將此函式暴露給 Reader Agent 呼叫。
@@ -114,3 +114,82 @@ Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more informati
   ```
     - 將找到的每一個標籤連同它裡面的所有子元素與文字內容，從 soup 樹狀結構中完全銷毀並釋放記憶體。
     - 經此步奏後，soup 裡就只剩下純粹的文章段落（如 `<p>`、`<h1>`~`<h6>`、`<ul>` 等），適合接著用 `soup.get_text()` 轉成乾淨的純文字。
+
+# 解析 `src/agents/agents.py` 
+
+## Model Initializaion & Agent Create
+
+* 負責把前面建立的 web_search 與 scrape_url 工具，分別綁定到 Search Agent 與 Reader Agent 上，並統一共用同一個 OpenAI 聊天模型。
+
+1. load_dotenv()
+    - 載入專案根目錄或環境中的 .env 檔案，把 OPENAI_API_KEY 與 TAVILY_API_KEY 注入到 os.environ，讓後續 ChatOpenAI 能自動取得憑證。
+
+2. 模型初始化 `llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)`
+    - 建立共用的 LLM 實例，選用成本與延遲都較低的 gpt-4o-mini。
+    - temperature=0 代表偏向確定性輸出，適合做工具呼叫、檢索整理與抓取決策，減少不必要的發散或胡亂改寫網址。
+
+3. `build_search_agent()`（First Agent：Search Agent）
+    - 使用 `create_agent(model=llm, tools=[web_search])` 建立第一階段的 Agent 執行器（對應你一開始提到的 LangChain 新版 Agent 建構方式，用來替代舊版 AgentExecutor 的角色）。
+    - 只綁定 [web_search]，讓它在收到研究主題時，只能透過 Tavily 搜尋取得標題、URL 與摘要，並把結果交給後續的 `state['search_result']`。
+
+4. `build_reader_agent()`（Second Agent：Reader Agent）
+    - 使用 `create_agent(model=llm, tools=[scrape_url])` 建立第二階段的 Agent。
+    - 只綁定 [scrape_url]，負責針對搜尋結果挑選連結並擷取網頁正文，輸出至 `state['scrape_content']`。
+
+## Writer chain 
+
+* 這段建立了負責把研究資料轉化為結構化報告的 LCEL（LangChain Expression Language）管線，讓你的系統從「抓資料」正式進入「產出內容」階段。
+
+1. `writer_prompt = ChatPromptTemplate.from_messages([...])`
+    - 建立多角色對話模板，包含兩個訊息層級：
+      - `("system", ...)`：設定寫手角色與風格基調（清楚、有結構、具洞察力）。
+      - `("human", ...)`：定義任務規格與輸入變數佔位符 {topic} 與 {research}，並強制要求四段式架構：Introduction、Key Findings（至少 3 個完整說明的重點）、Conclusion、Sources（列出研究中出現的所有 URL）。
+
+2. `writer_chain = writer_prompt | llm | StrOutputParser()`
+    - 使用管線運算子 | 將三個元件串接成可執行的 Chain（呼叫時通常傳入 {"topic": ..., "research": ...}）：
+        - `writer_prompt`：將 topic 與 research 填入模板，產生格式化後的 ChatPromptValue。
+        - `llm`：呼叫先前初始化的 `ChatOpenAI(model="gpt-4o-mini", temperature=0)` 生成報告（回傳 AIMessage）。
+        - `StrOutputParser()`：把 AIMessage 萃取為純字串（str），方便後續直接存入狀態或與 Critic chain 的輸出合併。
+
+## Critic chain
+
+* 這段補齊了雙分支後處理管線：與 **writer_chain** 負責產出報告不同，**critic_chain** 扮演審查者角色，用固定格式對報告打分、挑出優缺點並給出一句話結論，方便後續與 Writer 的輸出合併成 Final output。
+
+1. `critic_prompt = ChatPromptTemplate.from_messages([...])`
+    - `("system", ...)`：設定審查者角色為「敏銳且具建設性的研究評論家」，要求誠實、具體。
+    - `("human", """...""")`：接收單一輸入變數 {report}（通常來自 writer_chain 的產出），並用多行模板強制指定四個輸出區塊：
+        - `Score: X/10`：量化評分。
+        - `Strengths:`：條列優點。
+        - `Areas to Improve:`：條列待改進處（例如缺漏的佐證、來源不明確或邏輯跳躍）。
+        - `One line verdict:`：一句話總結評價。
+
+2. `critic_chain = critic_prompt | llm | StrOutputParser()`
+    - 同樣走 LCEL 管線：填入 `{report}` → 呼叫共用 `llm(gpt-4o-mini, temperature=0)` → 用 `StrOutputParser()` 轉為純文字字串。
+    - 因為 temperature=0，評分與審查標準會相對穩定，不容易每次跑出劇烈波動的語氣。
+
+* 補充：
+    - `- ...` 是用來示範「條列式項目符號（Markdown bullet list）的輸出格式」，不是 Python 語法，也不是要 LLM 原封不動印出 ...。
+
+# 解析 `src/pipelines/pipeline.py` 
+
+* 這是整個 Multi-Agent System 的總編排器（Orchestrator），用一個普通的 Python 字典 state 當作暫存記憶，把前面在 tools.py 與 agents.py 建好的元件依序串成 4 個階段，最後回傳完整的 state 字典。
+
+1. 函式簽名與暫存記憶初始化
+    - 接收研究主題 `topic`，回傳包含各階段產物的 `state` 字典。
+    - `state = {}` 建立共享狀態容器，後續依序存入 `search_results`、`scraped_content`、`report`、`feedback`。
+
+2. Step 1 — Search Agent（搜尋階段）
+    - `search_agent = build_search_agent()` 建立第一階段 Agent。
+    - `search_agent.invoke({"messages": [("user", ...)]})` 以 LangChain 訊息格式傳入任務；因為 create_agent 內部走圖/訊息狀態，回傳字典的 `messages` 清單最後一筆 `[-1]` 通常是 Agent 的最終回覆訊息，用 `.content` 取出文字存進 `state["search_results"]`。
+
+3. Step 2 — Reader Agent（抓取與精讀階段）
+    - `reader_agent = build_reader_agent()` 建立第二階段 Agent。
+    - 把 `state['search_results'][:800]` 截斷後塞進提示詞，請 Reader Agent 挑出最相關的 URL 並呼叫 scrape_url 抓正文，最後將結果存進 `state['scraped_content']`。
+
+3. Step 3 — Writer Chain（撰寫報告階段）
+    - 將搜尋摘要與抓取正文組合成 `research_combined`，再呼叫 `writer_chain.invoke({"topic": topic, "research": research_combined})` 產出結構化報告，存入 `state["report"]` 並印出。
+
+4. Step 4 — Critic Chain（審查評論階段）
+    - 把剛產出的 `state['report']` 傳給 `critic_chain.invoke({"report": state['report']})`，取得評分、優缺點與一句話結論，存入 `state["feedback"]` 並印出。
+    - 最後 `return state`，讓呼叫端可以同時拿到報告與評論（若要合併成單一 Final output 字串，可在外部或回傳前再做一次拼接）。
+
