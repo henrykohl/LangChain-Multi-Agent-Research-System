@@ -193,3 +193,45 @@ Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more informati
     - 把剛產出的 `state['report']` 傳給 `critic_chain.invoke({"report": state['report']})`，取得評分、優缺點與一句話結論，存入 `state["feedback"]` 並印出。
     - 最後 `return state`，讓呼叫端可以同時拿到報告與評論（若要合併成單一 Final output 字串，可在外部或回傳前再做一次拼接）。
 
+* 補1：`search_result["messages"]` 大概長什麼樣子？
+    - 以 `topic = "The impact of AI on the job market in 2026" `為例，若模型呼叫了 1 次 `web_search` 並彙整回覆，它的 list 結構大概會像這樣（僅列 index 0、index 1 與最後一筆 [-1]，其餘以 "...." 表示）：
+        ```python
+        {
+          "messages": [
+            # index 0：你傳入的使用者訊息
+            HumanMessage(
+              content="Find recent, reliable and detailed information about: The impact of AI on the job market in 2026"
+            ),
+            # index 1：LLM 決策呼叫 web_search 工具的訊息
+            AIMessage(
+              content="",
+              tool_calls=[
+                  {
+                      "name": "web_search",
+                      "args": {"query": "AI impact job market 2026"},
+                      "id": "call_abc123",
+                  }
+              ],
+            ),
+            "....",
+            # index 最後（[-1]）：工具執行完畢後，LLM 彙整出的最終回覆
+            AIMessage(
+              content="Based on recent search results, AI in 2026 is reshaping entry-level roles while increasing demand for AI-fluent workers..."
+            ),
+          ]
+        }
+        ```
+
+* 補2：
+    - 在正常一般情況下，`search_result['messages'][-1]` 確實是一個 `AIMessage` 物件。
+    - 至於為什麼可以直接寫 `search_result['messages'][-1].content`、不用先「拆開」`AIMessage(...)`：
+        - 因為 Python 印出來的 AIMessage(...) 只是物件的字串表示（repr），不是字典或巢狀包裝。
+    - 核心原因：它是「類別實例（Instance）」，不是「容器」
+        1. `AIMessage` 是類別（Class）
+            - `AIMessage(content="...")` 是一個物件實例，它本身就有屬性 `content`（以及 tool_calls、response_metadata 等）。
+            - 存取實例屬性的語法就是 "物件.屬性"，所以 `msg = search_result['messages'][-1]` 之後，直接用 `msg.content` 就能拿到裡面的字串。
+        2. 終端機看到的 `AIMessage(content="...")` 是怎麼來的
+            - 當在除錯或 print 看到 AIMessage(content="...") 時，那是 Python 呼叫了該物件的 __repr__，把建構參數的樣子顯示出來，方便辨認型別與內容。
+            - 這跟 dict 裡的 {"content": "..."} 不同：字典用 ["content"]，物件用 .content。
+        3. 為什麼不用先「解開 AIMessage()」
+            - 在 Python 裡沒有「把 AIMessage(...) 拆掉外殼」這一步；它本來就是一個帶屬性的物件。你寫 `search_result['messages'][-1].content` 只是把 AIMessage 裡存的 content 字串讀出來，原物件本身依然存在於 messages 清單中。
