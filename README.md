@@ -266,12 +266,14 @@ For support, open an issue on GitHub or contact the maintainers.
   - `src/agents`
   - `src/pipelines`
 
-* 完成 `.env`
+* 完成 `.env` 
   ```python
   OPENAI_API_KEY = ""
 
   TAVILY_API_KEY = ""
   ```
+  - 安全議題 `.env` 並不被保存在 Github Repository
+  - 每當當要實際運行此專案時，`.env` 需要每每建立一次 
 
 * 完成部分 `src/tools/tools.py`
   - "web_search" 部分函式
