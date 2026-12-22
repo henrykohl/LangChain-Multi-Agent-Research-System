@@ -231,3 +231,159 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 For support, open an issue on GitHub or contact the maintainers.
 
 **Happy Researching! 🚀**
+
+---
+
+# Lecture resource
+
+* [Lecture Video](https://www.youtube.com/watch?v=9bGYJ68qvAA)
+
+* Github Repository：[Search-Weather-AI-Agent-using-LangChain](https://github.com/entbappy/LangChain-Multi-Agent-Research-System)
+
+* Main Project Repository：[Complete-Agentic-AI-Course](https://github.com/henrykohl/Complete-Agentic-AI-Course)
+
+# My Notes
+
+* 上傳 `demo.excalidraw`
+
+* 執行
+  ```bash
+  conda create -n langagent python=3.11 -y
+  conda activate langagent
+  ```
+  - 覺得用 `-p` 比較明瞭
+
+* 建立 `requirements.txt`
+
+* 執行安裝
+  ```bash
+  pip install -r requirements.txt
+  ```
+
+ * (32:00) 建立資料夾
+  - `src`
+  - `src/tools`
+  - `src/agents`
+  - `src/pipelines`
+
+* 完成 `.env`
+  ```python
+  OPENAI_API_KEY = ""
+
+  TAVILY_API_KEY = ""
+  ```
+
+* 完成部分 `src/tools/tools.py`
+  - "web_search" 部分函式
+    ```python
+    def web_search(query : str) -> str:
+        results = tavily.search(query=query,max_results=5)
+        print(results)
+    ```
+
+* 完成部分 `main.py`
+  ```python
+  from src.tools.tools import web_search
+  
+  web_search("Lastest news on AI research") 
+  ```
+
+* (44:01) 執行 (共顯示 5 筆結果 -- inside the key of 'results')
+  ```bash 
+  python main.py
+  ```
+
+* (47:45) 完成部分 `src/tools/tools.py`
+  - "web_search" 完整函式，但未加裝飾器 `@tool`
+    
+* 完成部分 `main.py`
+  ```python
+  from src.tools.tools import web_search
+  
+  output = web_search("Lastest news on AI research") 
+  print(output)
+  ```
+
+* 完成 `src/tools/tools.py`
+  - "scrape_url" 完整函式，
+    - Lecture 示意用 ChatGPT 產生此函式
+
+* 完成部分 `main.py`
+  ```python
+  from src.tools.tools import web_search, scrape_url
+
+  results = scrape_url("https://www.reddit.com/r/artificial/") 
+  print(results)
+  ```
+
+* (52:46) 執行
+  ```bash
+  python main.py
+  ```
+
+* (54:30) 完成完整 `src/tools/tools.py`
+  - 兩個函式都加上裝飾器 `@tool`
+
+* 修改 `main.py`
+  ```python
+  from src.tools.tools import web_search, scrape_url
+
+  r = web_search.invoke("What is the latest research on using AI for climate change mitigation?")
+  print(r)
+  ```
+
+* (55:12) 執行
+  ```bash
+  python main.py
+  ```
+
+* (58:02-1:00:45)
+  - 解釋/搜尋 "Is create_agent and create_react_agent same in LangChain?" 
+  - "create_agent" 是新版
+  - "create_react_agent" 是舊版，需搭配其他函式 that is AgentExecutor
+    - AgentExecutor 執行 Thought/Action/Observation 三步驟
+
+* (1:01:00) 完成 `src/agents/agents.py`
+
+* (1:11:15) 完成 `src/pipelines/pipeline.py`
+
+* (1:19:00) 完成最後版 `main.py`
+
+* (1:19:50) 執行 
+  ```bash
+  python main.py
+  ```
+
+* (1:22:05) 完成 `app.py`
+
+* (1:24:00) 執行
+  ```bash
+  streamlit run app.py
+  ```
+
+* (1:32:11) 在 vscode 按下 Toggle Secondary Side Bar
+  - 針對 `app.py` 於 "Describe what to build" 輸入
+    - “Update the readme file for this project like a open source repo. Mention how to install and technoloed used here, and brif architecture”
+
+* (1:34:32) 開啟瀏覽器登入 [Render](https://render.com)
+  - 建立 New Web Service
+  - 在 "Public Git Repository" 填入此專案的 git repository 的網址，按下 **Connect**
+    - "Build command"：
+      - "pip install -r requirements.txt"
+    - "Start Command"：
+      - `streamlit run app.py --server.port $PORT --server.address 0.0.0.0`
+    - "Instance Type"：
+      - "Free"
+    - "Environment Variables"
+      - 新增 OPENAI_API_KEY 與 對應的值
+      - 新增 TAVILY_API_KEY 與 對應的值
+    - 按下 **Deploy Web Service** (需要花一點時間)
+  - 部署成功後，取得網址並實際測試
+    - 服務上線後，在服務頁面頂部或左側資訊區會看到一組 *.onrender.com 的公開網
+  - 用瀏覽器開啟那一個公開網址
+    - 在 Research Topic 輸入問題 "All Latest AI Agents in 2026"
+    - 按下 "Run Research Pipeline"
+
+* (1:40:20) Delete Instance 在 Render.com
+  - "Dashboard" -> "setting" -> 按下 "Delete Web Service" (於頁面最下方) 
+  - 輸入指定文字 -> 按下 "Delete Web Service" 
