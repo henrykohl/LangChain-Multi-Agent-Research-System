@@ -1,4 +1,4 @@
-# 架構說明（）
+# 架構說明
 
 * 根據 `demo.excalidraw` 自行補充
     - Give a research topic 當成輸入到 First Agent(Search Agent)
