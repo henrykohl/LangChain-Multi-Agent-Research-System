@@ -1,19 +1,19 @@
-Give a research topic 當成輸入到 First Agent(Search Agent)
+# 架構說明（）
 
-Search Agent 執行 AgentExecutor + 自訂函式web_search_tool，輸出到暫存記憶 state (存成 state['search_result']) 
+* 根據 `demo.excalidraw` 自行補充
+    - Give a research topic 當成輸入到 First Agent(Search Agent)
+    - Search Agent 執行 AgentExecutor + 自訂函式web_search_tool，輸出到暫存記憶 state (存成 state['search_result']) 
+    - state['search_result'] 當成輸入到 Second Agent(Reader Agent)
+    - Reader Agent 執行 AgentExecutor + 自訂函式scrape_url_tool，輸出到暫存記憶 state (存成 state['scrape_content'])
+    - state['scrape_content'] 當成輸入到 Writer chain 與 Critic chain
+    - Writer chain 與 Critic chain 的輸出合併成為 Final output
+    ---
+    - Search Agent 與 Tavily API - Live (web results) 相連，以 Fetch real time data
+    - Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more information
 
-state['search_result'] 當成輸入到 Second Agent(Reader Agent)
-
-Reader Agent 執行 AgentExecutor + 自訂函式scrape_url_tool，輸出到暫存記憶 state (存成 state['scrape_content'])
-
-state['scrape_content'] 當成輸入到 Writer chain 與 Critic chain
-
-Writer chain 與 Critic chain 的輸出合併成為 Final output
-
----------------------------------
-
-Search Agent 與 Tavily API - Live (web results) 相連，以 Fetch real time data
-Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more information
+* `demo.excalidraw` 的架構圖 與 `README.md` 的 Architecture 似乎有點不一致
+    - 特別是 writer chain 與 critic chain 的相對與絕對位置
+    - 專案實際架構應該是根據 `README.md` 的 Architecture
 
 --- 
 
@@ -235,3 +235,7 @@ Reader Agent 與 BeautifulSoup (scrapes pages) 相連，以 Fetch more informati
             - 這跟 dict 裡的 {"content": "..."} 不同：字典用 ["content"]，物件用 .content。
         3. 為什麼不用先「解開 AIMessage()」
             - 在 Python 裡沒有「把 AIMessage(...) 拆掉外殼」這一步；它本來就是一個帶屬性的物件。你寫 `search_result['messages'][-1].content` 只是把 AIMessage 裡存的 content 字串讀出來，原物件本身依然存在於 messages 清單中。
+
+* 補3：
+    - 
+
