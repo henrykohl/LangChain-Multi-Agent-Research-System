@@ -389,3 +389,6 @@ For support, open an issue on GitHub or contact the maintainers.
 * (1:40:20) Delete Instance 在 Render.com
   - "Dashboard" -> "setting" -> 按下 "Delete Web Service" (於頁面最下方) 
   - 輸入指定文字 -> 按下 "Delete Web Service" 
+
+* 最後補充：`ArchNotes.md`
+  - 對專案架構與程式細節的詳細說明
