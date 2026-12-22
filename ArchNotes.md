@@ -236,6 +236,4 @@
         3. 為什麼不用先「解開 AIMessage()」
             - 在 Python 裡沒有「把 AIMessage(...) 拆掉外殼」這一步；它本來就是一個帶屬性的物件。你寫 `search_result['messages'][-1].content` 只是把 AIMessage 裡存的 content 字串讀出來，原物件本身依然存在於 messages 清單中。
 
-* 補3：
-    - 
 
