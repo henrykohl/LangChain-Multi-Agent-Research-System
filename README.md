@@ -380,7 +380,7 @@ For support, open an issue on GitHub or contact the maintainers.
       - 新增 OPENAI_API_KEY 與 對應的值
       - 新增 TAVILY_API_KEY 與 對應的值
     - 按下 **Deploy Web Service** (需要花一點時間)
-  - 部署成功後，取得網址並實際測試
+  - 部署成功後，在 Dashboad/Settings 中取得網址並實際測試
     - 服務上線後，在服務頁面頂部或左側資訊區會看到一組 *.onrender.com 的公開網
   - 用瀏覽器開啟那一個公開網址
     - 在 Research Topic 輸入問題 "All Latest AI Agents in 2026"
@@ -388,7 +388,7 @@ For support, open an issue on GitHub or contact the maintainers.
 
 * (1:40:20) Delete Instance 在 Render.com
   - "Dashboard" -> "setting" -> 按下 "Delete Web Service" (於頁面最下方) 
-  - 輸入指定文字 -> 按下 "Delete Web Service" 
+  - 輸入指定**粗體**文字 -> 按下 "Delete Web Service" 
 
 * 補充：`ArchNotes.md`
   - 對專案架構與程式細節的詳細說明
