@@ -390,5 +390,8 @@ For support, open an issue on GitHub or contact the maintainers.
   - "Dashboard" -> "setting" -> 按下 "Delete Web Service" (於頁面最下方) 
   - 輸入指定文字 -> 按下 "Delete Web Service" 
 
-* 最後補充：`ArchNotes.md`
+* 補充：`ArchNotes.md`
   - 對專案架構與程式細節的詳細說明
+
+* 補充：`experiments.ipynb`
+  - 自行將此專案運行於 Colab 上的實作
