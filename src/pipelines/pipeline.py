@@ -12,9 +12,10 @@ def run_research_pipeline(topic : str) -> dict: ## topic 為使用者的輸入
     search_agent = build_search_agent()
     search_result = search_agent.invoke({
         "messages" : [("user", f"Find recent, reliable and detailed information about: {topic}")]
-    }) ## 就是 tools.web_search 中 out 的每筆結果 
-    state["search_results"] = search_result['messages'][-1].content
-
+    })          ## search_result 型態是 dict
+    state["search_results"] = search_result['messages'][-1].content 
+                ## LLM 根據 tools.web_search 中輸出所有結果，整理後的內容。 
+                ## search_result["messages"][-1] 類型是 <class 'langchain_core.messages.ai.AIMessage'>
     print("\n search result ",state['search_results'])
 
 
@@ -30,10 +31,10 @@ def run_research_pipeline(topic : str) -> dict: ## topic 為使用者的輸入
             f"pick the most relevant URL and scrape it for deeper content.\n\n"
             f"Search Results:\n{state['search_results'][:800]}"
         )]
-    })
-
+    })          ## search_result 型態是 dict
     state['scraped_content'] = reader_result['messages'][-1].content
-
+                ## LLM 根據 tools.scrape_url 中輸出所有結果，整理後的內容。
+                ## search_result["messages"][-1] 類型是 <class 'langchain_core.messages.ai.AIMessage'>
     print("\nscraped content: \n", state['scraped_content'])
 
 
@@ -51,7 +52,7 @@ def run_research_pipeline(topic : str) -> dict: ## topic 為使用者的輸入
     state["report"] = writer_chain.invoke({
         "topic" : topic,
         "research" : research_combined
-    })
+    })         ## 結果是 str，因為 writer_chain 定義時用了 StrOutputParser()
 
     print("\n Final Report\n",state['report'])
 
@@ -64,7 +65,7 @@ def run_research_pipeline(topic : str) -> dict: ## topic 為使用者的輸入
 
     state["feedback"] = critic_chain.invoke({
         "report":state['report']
-    })
+    })         ## 結果是 str，因為critic_chain 定義時用了 StrOutputParser()
 
     print("\n critic report \n", state['feedback'])
 
