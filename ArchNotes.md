@@ -17,6 +17,12 @@
 
 --- 
 
+* Multi-Agent Research Pipeline Architecture
+
+    <img src="Images/Multi-AgentArch.jpeg" width=100%>
+
+---
+
 # 解析 `src/tools/tools.py` 中 "web_search"
 
 1. `@tool` 裝飾器
@@ -136,6 +142,13 @@
     - 使用 `create_agent(model=llm, tools=[scrape_url])` 建立第二階段的 Agent。
     - 只綁定 [scrape_url]，負責針對搜尋結果挑選連結並擷取網頁正文，輸出至 `state['scrape_content']`。
 
+
+* 補充：
+    - 
+
+
+
+
 ## Writer chain 
 
 * 這段建立了負責把研究資料轉化為結構化報告的 LCEL（LangChain Expression Language）管線，讓你的系統從「抓資料」正式進入「產出內容」階段。
@@ -143,7 +156,9 @@
 1. `writer_prompt = ChatPromptTemplate.from_messages([...])`
     - 建立多角色對話模板，包含兩個訊息層級：
       - `("system", ...)`：設定寫手角色與風格基調（清楚、有結構、具洞察力）。
-      - `("human", ...)`：定義任務規格與輸入變數佔位符 {topic} 與 {research}，並強制要求四段式架構：Introduction、Key Findings（至少 3 個完整說明的重點）、Conclusion、Sources（列出研究中出現的所有 URL）。
+      - `("human", ...)`：定義任務規格與輸入變數佔位符 `{topic}` 與 `{research}`，並強制要求四段式架構：Introduction、Key Findings（至少 3 個完整說明的重點）、Conclusion、Sources（列出研究中出現的所有 URL）。
+        - `{topic}` 來自 pipeline.py 中函式的輸入參數
+        - `{research}` 來自 pipeline.py 中 search agent 與 reader agent 兩個輸出的合併
 
 2. `writer_chain = writer_prompt | llm | StrOutputParser()`
     - 使用管線運算子 | 將三個元件串接成可執行的 Chain（呼叫時通常傳入 {"topic": ..., "research": ...}）：
@@ -157,11 +172,12 @@
 
 1. `critic_prompt = ChatPromptTemplate.from_messages([...])`
     - `("system", ...)`：設定審查者角色為「敏銳且具建設性的研究評論家」，要求誠實、具體。
-    - `("human", """...""")`：接收單一輸入變數 {report}（通常來自 writer_chain 的產出），並用多行模板強制指定四個輸出區塊：
-        - `Score: X/10`：量化評分。
-        - `Strengths:`：條列優點。
-        - `Areas to Improve:`：條列待改進處（例如缺漏的佐證、來源不明確或邏輯跳躍）。
-        - `One line verdict:`：一句話總結評價。
+    - `("human", """...""")`：接收單一輸入變數 `{report}`，並用多行模板強制指定四個輸出區塊：
+        1. `Score: X/10`：量化評分。
+        2. `Strengths:`：條列優點。
+        3. `Areas to Improve:`：條列待改進處（例如缺漏的佐證、來源不明確或邏輯跳躍）。
+        4. `One line verdict:`：一句話總結評價。
+        * `{report}` 來自 writer_chain 的輸出
 
 2. `critic_chain = critic_prompt | llm | StrOutputParser()`
     - 同樣走 LCEL 管線：填入 `{report}` → 呼叫共用 `llm(gpt-4o-mini, temperature=0)` → 用 `StrOutputParser()` 轉為純文字字串。
@@ -235,5 +251,30 @@
             - 這跟 dict 裡的 {"content": "..."} 不同：字典用 ["content"]，物件用 .content。
         3. 為什麼不用先「解開 AIMessage()」
             - 在 Python 裡沒有「把 AIMessage(...) 拆掉外殼」這一步；它本來就是一個帶屬性的物件。你寫 `search_result['messages'][-1].content` 只是把 AIMessage 裡存的 content 字串讀出來，原物件本身依然存在於 messages 清單中。
+
+
+
+* 補充3: 
+    - {topic} 與 tools.py 中 web_search() 函式的輸入 query 不會完全一樣，因為 {topic} 會被 LLM (tool_calls) 改寫過，但意思會差不多。 
+    - 如果你希望 web_search() 的 query 100% 等於 {topic}、不讓 LLM 改寫，就不要透過 Agent 讓模型自己填參數，而是改成確定性的呼叫（例如在節點或 chain 裡直接 `web_search.invoke({"query": topic})`）。不過代價是失去 Agent 自己換關鍵字補查的能力。
+
+* 補4:
+    - 在 `src/pipelines/pipeline.py` 中 search_agent.invoke() 的輸入字典 dict 中 
+        ```python
+        [("user", f"Find recent, reliable and detailed information about: {topic}")] 
+        ```
+        與 
+        ```python
+        from langchain_core.messages import HumanMessage ## 需要 import
+        [HumanMessage(content=f"Find recent, reliable and detailed information about: {topic}")] 
+        ```
+        - 兩方式在 LangChain Agent 的輸入契約上是等價的，底層都會被當成同一則使用者訊息處理。
+
+
+
+
+    search_result = search_agent.invoke({
+        "messages" : [("user", f"Find recent, reliable and detailed information about: {topic}")]
+    }) 
 
 
