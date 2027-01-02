@@ -2,7 +2,7 @@ from src.agents.agents import build_search_agent, build_reader_agent, writer_cha
 
 def run_research_pipeline(topic : str) -> dict: ## topic 為使用者的輸入
 
-    state = {}            ## 這是 temporary memory; agent 執行成功後就會清空
+    state = {}  ## 這是 temporary memory; agent 執行成功後就會清空
 
     #search agent working 
     print("\n"+" ="*50)
